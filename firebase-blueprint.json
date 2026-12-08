@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Shop profile, GSTIN, contact info, UPI QR config, bank details, and signature.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "businessName": { "type": "string", "description": "Store or business name." },
+        "industry": { "type": "string", "description": "Industry category such as General Store (Kirana)." },
+        "gstin": { "type": "string", "description": "15-character GSTIN." },
+        "phone1": { "type": "string", "description": "Primary phone number." },
+        "phone2": { "type": "string", "description": "Secondary phone number." },
+        "email": { "type": "string", "description": "Business email." },
+        "address": { "type": "string", "description": "Shop address." },
+        "licenseNumber": { "type": "string", "description": "Drug, FSSAI, or trade license number." },
+        "pincode": { "type": "string", "description": "6-digit pincode." },
+        "description": { "type": "string", "description": "Business description." },
+        "upiId": { "type": "string", "description": "UPI ID for invoice QR." },
+        "bankAccountNumber": { "type": "string", "description": "Bank account number." },
+        "ifsc": { "type": "string", "description": "Bank IFSC code." },
+        "logoUri": { "type": "string", "description": "Optional business logo URI." },
+        "signaturePoints": { "type": "string", "description": "Optional serialized signature strokes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "businessName", "createdAt", "updatedAt"]
+    },
+    "Party": {
+      "title": "Party",
+      "description": "Customer or supplier khata party with balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Party display name." },
+        "phone": { "type": "string", "description": "Phone number." },
+        "partyType": { "type": "string", "enum": ["CUSTOMER", "SUPPLIER"] },
+        "balance": { "type": "number", "description": "Outstanding udhaar or payable balance." },
+        "notes": { "type": "string", "description": "Optional notes." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "partyType", "balance", "createdAt", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Invoice, sale, purchase, or payment transaction with PAID/UNPAID/HALF_PAID status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "invoiceNumber": { "type": "integer", "description": "Sequential invoice number." },
+        "billType": { "type": "string", "enum": ["SALE", "PURCHASE", "PAYMENT_IN", "PAYMENT_OUT"] },
+        "partyId": { "type": "string", "description": "Optional party document ID." },
+        "partyName": { "type": "string", "description": "Party or Cash Sale name." },
+        "totalAmount": { "type": "number", "description": "Total bill amount." },
+        "receivedAmount": { "type": "number", "description": "Amount paid or received so far." },
+        "balanceAmount": { "type": "number", "description": "Remaining unpaid balance." },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "UNPAID", "HALF_PAID"] },
+        "items": { "type": "array", "description": "Line items included in the invoice." },
+        "notes": { "type": "string", "description": "Optional invoice notes." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "invoiceNumber", "billType", "partyName", "totalAmount", "receivedAmount", "balanceAmount", "paymentStatus", "items", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Hindi, English, or Hinglish catalog item without stock tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Item name in Hindi, English, or Hinglish." },
+        "code": { "type": "string", "description": "Optional item SKU or code." },
+        "languageTag": { "type": "string", "enum": ["HINDI", "ENGLISH", "HINGLISH"] },
+        "unit": { "type": "string", "description": "Unit such as kg, kilo, ltr, pcs, pack." },
+        "salePrice": { "type": "number", "description": "Selling price per unit." },
+        "purchasePrice": { "type": "number", "description": "Optional purchase price per unit." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "languageTag", "unit", "salePrice", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/business_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "User's business profile document."
+    },
+    "/users/{userId}/parties/{partyId}": {
+      "schema": { "$ref": "#/entities/Party" },
+      "description": "User's customers and suppliers."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "User's invoices, sales, purchases, and payments."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "User's synced item catalog entries."
+    }
+  }
+}

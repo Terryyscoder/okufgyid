@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">VoiceKhata Pro</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_parties">Parties</string>
+    <string name="nav_bills">Bills</string>
+    <string name="nav_items">Items</string>
+    <string name="nav_more">More</string>
+    <string name="add_new_sale">Add New Sale</string>
+    <string name="add_new_item">Add New Item</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

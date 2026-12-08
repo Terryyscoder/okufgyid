@@ -1,0 +1,187 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBusinessProfile(data, userId) {
+      return data.userId == userId &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120 &&
+             (!('industry' in data) || (data.industry is string && data.industry.size() <= 80)) &&
+             (!('gstin' in data) || (data.gstin is string && data.gstin.size() <= 20)) &&
+             (!('phone1' in data) || (data.phone1 is string && data.phone1.size() <= 20)) &&
+             (!('phone2' in data) || (data.phone2 is string && data.phone2.size() <= 20)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             (!('licenseNumber' in data) || (data.licenseNumber is string && data.licenseNumber.size() <= 80)) &&
+             (!('pincode' in data) || (data.pincode is string && data.pincode.size() <= 12)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 100)) &&
+             (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 40)) &&
+             (!('ifsc' in data) || (data.ifsc is string && data.ifsc.size() <= 20)) &&
+             (!('logoUri' in data) || (data.logoUri is string && data.logoUri.size() <= 500)) &&
+             (!('signaturePoints' in data) || (data.signaturePoints is string && data.signaturePoints.size() <= 10000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidParty(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             data.partyType in ['CUSTOMER', 'SUPPLIER'] &&
+             data.balance is number &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId == userId &&
+             data.invoiceNumber is int && data.invoiceNumber >= 1 &&
+             data.billType in ['SALE', 'PURCHASE', 'PAYMENT_IN', 'PAYMENT_OUT'] &&
+             (!('partyId' in data) || (data.partyId is string && data.partyId.size() <= 128)) &&
+             data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 100 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.receivedAmount is number && data.receivedAmount >= 0 &&
+             data.balanceAmount is number && data.balanceAmount >= 0 &&
+             data.paymentStatus in ['PAID', 'UNPAID', 'HALF_PAID'] &&
+             data.items is list && data.items.size() <= 100 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCatalogItem(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+             (!('code' in data) || (data.code is string && data.code.size() <= 64)) &&
+             data.languageTag in ['HINDI', 'ENGLISH', 'HINGLISH'] &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24 &&
+             data.salePrice is number && data.salePrice >= 0 &&
+             (!('purchasePrice' in data) || (data.purchasePrice is number && data.purchasePrice >= 0)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/business_profile/{profileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow create: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       incoming().keys().hasAll(['userId', 'businessName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'businessName', 'industry', 'gstin', 'phone1', 'phone2',
+                         'email', 'address', 'licenseNumber', 'pincode', 'description',
+                         'upiId', 'bankAccountNumber', 'ifsc', 'logoUri', 'signaturePoints',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBusinessProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBusinessProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'businessName', 'industry', 'gstin', 'phone1', 'phone2',
+                         'email', 'address', 'licenseNumber', 'pincode', 'description',
+                         'upiId', 'bankAccountNumber', 'ifsc', 'logoUri', 'signaturePoints',
+                         'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    match /users/{userId}/parties/{partyId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(partyId);
+      allow create: if isOwner(userId) &&
+                       isValidId(partyId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'partyType', 'balance', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'phone', 'partyType', 'balance', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidParty(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(partyId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidParty(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'phone', 'partyType', 'balance', 'notes', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(partyId);
+    }
+
+    match /users/{userId}/bills/{billId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(billId);
+      allow create: if isOwner(userId) &&
+                       isValidId(billId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'invoiceNumber', 'billType', 'partyName',
+                         'totalAmount', 'receivedAmount', 'balanceAmount',
+                         'paymentStatus', 'items', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'invoiceNumber', 'billType', 'partyId', 'partyName',
+                         'totalAmount', 'receivedAmount', 'balanceAmount',
+                         'paymentStatus', 'items', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBill(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(billId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBill(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'partyId', 'partyName', 'totalAmount', 'receivedAmount',
+                         'balanceAmount', 'paymentStatus', 'items', 'notes', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(billId);
+    }
+
+    match /users/{userId}/items/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'languageTag', 'unit', 'salePrice', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'code', 'languageTag', 'unit', 'salePrice', 'purchasePrice', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCatalogItem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCatalogItem(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'code', 'languageTag', 'unit', 'salePrice', 'purchasePrice', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+  }
+}

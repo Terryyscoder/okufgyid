@@ -1,0 +1,6 @@
+{
+  "name": "VoiceKhata Pro",
+  "description": "Voice-first smart business khata, billing, invoicing, and AI item catalog manager for retail and kirana stores.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
